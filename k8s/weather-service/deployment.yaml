@@ -1,0 +1,245 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: weather-service
+  namespace: agri-manager
+  labels:
+    app: weather-service
+    tier: backend
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: weather-service
+  template:
+    metadata:
+      labels:
+        app: weather-service
+        tier: backend
+    spec:
+      containers:
+      - name: weather-service
+        image: europe-west4-docker.pkg.dev/global-sun-476314-u1/agri-images/weather-service:latest
+        imagePullPolicy: Always
+        ports:
+        - containerPort: 3007
+          name: http
+        env:
+        - name: NODE_ENV
+          valueFrom:
+            configMapKeyRef:
+              name: agri-config
+              key: NODE_ENV
+        - name: PORT
+          value: "3007"
+        - name: MONGODB_URI
+          value: "mongodb://admin:password@mongodb-weather:27017/weather_service?authSource=admin"
+        - name: MONGODB_OPTIONS
+          valueFrom:
+            configMapKeyRef:
+              name: agri-config
+              key: MONGODB_OPTIONS
+        - name: MONGODB_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: agri-secrets
+              key: mongodb-password
+        - name: REDIS_HOST
+          valueFrom:
+            configMapKeyRef:
+              name: agri-config
+              key: REDIS_HOST
+        - name: REDIS_PORT
+          valueFrom:
+            configMapKeyRef:
+              name: agri-config
+              key: REDIS_PORT
+        - name: REDIS_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: agri-secrets
+              key: redis-password
+        - name: WEATHER_API_KEY
+          valueFrom:
+            secretKeyRef:
+              name: agri-secrets
+              key: weather-api-key
+        - name: WEATHER_API_URL
+          valueFrom:
+            configMapKeyRef:
+              name: agri-config
+              key: WEATHER_API_URL
+        - name: WEATHER_PROVIDER
+          valueFrom:
+            configMapKeyRef:
+              name: agri-config
+              key: WEATHER_PROVIDER
+        - name: FIELD_CROP_SERVICE_URL
+          valueFrom:
+            configMapKeyRef:
+              name: agri-config
+              key: FIELD_CROP_SERVICE_URL
+        - name: NOTIFICATION_SERVICE_URL
+          valueFrom:
+            configMapKeyRef:
+              name: agri-config
+              key: NOTIFICATION_SERVICE_URL
+        - name: REDIS_URL
+          value: "redis://$(REDIS_HOST):$(REDIS_PORT)"
+        - name: WEATHER_CACHE_TTL
+          valueFrom:
+            configMapKeyRef:
+              name: agri-config
+              key: WEATHER_CACHE_TTL
+        - name: FORECAST_CACHE_TTL
+          valueFrom:
+            configMapKeyRef:
+              name: agri-config
+              key: FORECAST_CACHE_TTL
+        - name: WEATHER_API_TIMEOUT
+          valueFrom:
+            configMapKeyRef:
+              name: agri-config
+              key: WEATHER_API_TIMEOUT
+        - name: WEATHER_API_RETRY_ATTEMPTS
+          valueFrom:
+            configMapKeyRef:
+              name: agri-config
+              key: WEATHER_API_RETRY_ATTEMPTS
+        - name: DEFAULT_UNITS
+          valueFrom:
+            configMapKeyRef:
+              name: agri-config
+              key: DEFAULT_UNITS
+        - name: DEFAULT_LANGUAGE
+          valueFrom:
+            configMapKeyRef:
+              name: agri-config
+              key: DEFAULT_LANGUAGE
+        - name: MAX_FORECAST_DAYS
+          valueFrom:
+            configMapKeyRef:
+              name: agri-config
+              key: MAX_FORECAST_DAYS
+        - name: WEATHER_UPDATE_INTERVAL_MINUTES
+          valueFrom:
+            configMapKeyRef:
+              name: agri-config
+              key: WEATHER_UPDATE_INTERVAL_MINUTES
+        - name: DEFAULT_COUNTRY
+          valueFrom:
+            configMapKeyRef:
+              name: agri-config
+              key: DEFAULT_COUNTRY
+        - name: COORDINATE_PRECISION
+          valueFrom:
+            configMapKeyRef:
+              name: agri-config
+              key: COORDINATE_PRECISION
+        - name: MAX_LOCATIONS_PER_TENANT
+          valueFrom:
+            configMapKeyRef:
+              name: agri-config
+              key: MAX_LOCATIONS_PER_TENANT
+        - name: ENABLE_WEATHER_ALERTS
+          valueFrom:
+            configMapKeyRef:
+              name: agri-config
+              key: ENABLE_WEATHER_ALERTS
+        - name: ALERT_CHECK_INTERVAL_MINUTES
+          valueFrom:
+            configMapKeyRef:
+              name: agri-config
+              key: ALERT_CHECK_INTERVAL_MINUTES
+        - name: SEVERE_WEATHER_THRESHOLD_WIND_SPEED
+          valueFrom:
+            configMapKeyRef:
+              name: agri-config
+              key: SEVERE_WEATHER_THRESHOLD_WIND_SPEED
+        - name: SEVERE_WEATHER_THRESHOLD_PRECIPITATION
+          valueFrom:
+            configMapKeyRef:
+              name: agri-config
+              key: SEVERE_WEATHER_THRESHOLD_PRECIPITATION
+        - name: WEATHER_DATA_RETENTION_DAYS
+          valueFrom:
+            configMapKeyRef:
+              name: agri-config
+              key: WEATHER_DATA_RETENTION_DAYS
+        - name: FORECAST_DATA_RETENTION_DAYS
+          valueFrom:
+            configMapKeyRef:
+              name: agri-config
+              key: FORECAST_DATA_RETENTION_DAYS
+        - name: ALERT_DATA_RETENTION_DAYS
+          valueFrom:
+            configMapKeyRef:
+              name: agri-config
+              key: ALERT_DATA_RETENTION_DAYS
+        - name: ENABLE_BACKGROUND_UPDATES
+          valueFrom:
+            configMapKeyRef:
+              name: agri-config
+              key: ENABLE_BACKGROUND_UPDATES
+        - name: BATCH_UPDATE_SIZE
+          valueFrom:
+            configMapKeyRef:
+              name: agri-config
+              key: BATCH_UPDATE_SIZE
+        - name: UPDATE_RETRY_DELAY_MS
+          valueFrom:
+            configMapKeyRef:
+              name: agri-config
+              key: UPDATE_RETRY_DELAY_MS
+        - name: LOG_LEVEL
+          valueFrom:
+            configMapKeyRef:
+              name: agri-config
+              key: LOG_LEVEL
+        - name: SERVICE_VERSION
+          valueFrom:
+            configMapKeyRef:
+              name: agri-config
+              key: SERVICE_VERSION
+        - name: BUILD_TIME
+          valueFrom:
+            configMapKeyRef:
+              name: agri-config
+              key: BUILD_TIME
+        - name: GIT_SHA
+          valueFrom:
+            configMapKeyRef:
+              name: agri-config
+              key: GIT_SHA
+        - name: REDIS_DB
+          value: "0"
+        - name: CORS_ORIGIN
+          valueFrom:
+            configMapKeyRef:
+              name: agri-config
+              key: CORS_ORIGIN
+        resources:
+          requests:
+            memory: "256Mi"
+            cpu: "200m"
+          limits:
+            memory: "512Mi"
+            cpu: "500m"
+        livenessProbe:
+          httpGet:
+            path: /v1/health/liveness
+            port: 3007
+          initialDelaySeconds: 30
+          periodSeconds: 10
+          timeoutSeconds: 5
+          failureThreshold: 3
+        readinessProbe:
+          httpGet:
+            path: /v1/health/readiness
+            port: 3007
+          initialDelaySeconds: 10
+          periodSeconds: 5
+          timeoutSeconds: 3
+          failureThreshold: 2
+
+

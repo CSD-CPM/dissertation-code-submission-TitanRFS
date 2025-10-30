@@ -1,0 +1,94 @@
+version: '3.8'
+
+networks:
+  weather-network:
+    driver: bridge
+
+volumes:
+  mongodb-weather-data:
+  redis-weather-data:
+
+services:
+  # MongoDB Database
+  mongodb-weather:
+    image: mongo:7-jammy
+    container_name: weather-mongodb
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: weather_admin
+      MONGO_INITDB_ROOT_PASSWORD: weather_password
+      MONGO_INITDB_DATABASE: weather_db
+    volumes:
+      - mongodb-weather-data:/data/db
+    ports:
+      - "27019:27017"
+    networks:
+      - weather-network
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Redis Cache
+  redis-weather:
+    image: redis:7-alpine
+    container_name: weather-redis
+    command: redis-server --requirepass weather_redis_password
+    volumes:
+      - redis-weather-data:/data
+    ports:
+      - "6382:6379"
+    networks:
+      - weather-network
+    healthcheck:
+      test: ["CMD", "redis-cli", "--raw", "incr", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Weather Service
+  weather-service:
+    build:
+      context: ../../..
+      dockerfile: ./server/apps/weather-service/Dockerfile
+      target: development
+    container_name: weather-service
+    environment:
+      NODE_ENV: development
+      PORT: 3007
+      MONGODB_URI: mongodb://weather_admin:weather_password@mongodb-weather:27017/weather_db?authSource=admin
+      REDIS_HOST: redis-weather
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: weather_redis_password
+      REDIS_DB: 0
+      CORS_ORIGIN: http://localhost:3000,http://localhost:3008
+      # Weather API configuration
+      WEATHER_API_KEY: ${WEATHER_API_KEY}
+      WEATHER_API_URL: https://api.openweathermap.org/data/2.5
+      WEATHER_PROVIDER: openweathermap
+      # External services via REST API (host network)
+      FIELD_CROP_SERVICE_URL: http://host.docker.internal:3002
+      NOTIFICATION_SERVICE_URL: http://host.docker.internal:3006
+    ports:
+      - "3007:3007"
+    networks:
+      - weather-network
+    depends_on:
+      mongodb-weather:
+        condition: service_healthy
+      redis-weather:
+        condition: service_healthy
+    volumes:
+      - .:/app/server/apps/weather-service
+      - /app/server/apps/weather-service/node_modules
+    restart: unless-stopped
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3007/v1/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+

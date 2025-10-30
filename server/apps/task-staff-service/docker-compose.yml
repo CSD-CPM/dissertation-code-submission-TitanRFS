@@ -1,0 +1,93 @@
+version: '3.8'
+
+networks:
+  task-network:
+    driver: bridge
+
+volumes:
+  postgres-task-data:
+  redis-task-data:
+
+services:
+  # PostgreSQL Database
+  postgres-task:
+    image: postgres:15-alpine
+    container_name: task-postgres
+    environment:
+      POSTGRES_DB: task_staff_service
+      POSTGRES_USER: task_user
+      POSTGRES_PASSWORD: task_password
+    volumes:
+      - postgres-task-data:/var/lib/postgresql/data
+    ports:
+      - "5434:5432"
+    networks:
+      - task-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U task_user -d task_staff_service"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Redis Cache
+  redis-task:
+    image: redis:7-alpine
+    container_name: task-redis
+    command: redis-server --requirepass task_redis_password
+    volumes:
+      - redis-task-data:/data
+    ports:
+      - "6380:6379"
+    networks:
+      - task-network
+    healthcheck:
+      test: ["CMD", "redis-cli", "--raw", "incr", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Task & Staff Service
+  task-staff-service:
+    build:
+      context: ../../..
+      dockerfile: ./server/apps/task-staff-service/Dockerfile
+      target: development
+    container_name: task-staff-service
+    environment:
+      NODE_ENV: development
+      PORT: 3003
+      DB_HOST: postgres-task
+      DB_PORT: 5432
+      DB_USERNAME: task_user
+      DB_PASSWORD: task_password
+      DB_NAME: task_staff_service
+      REDIS_HOST: redis-task
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: task_redis_password
+      CORS_ORIGIN: http://localhost:3000,http://localhost:3008
+      # External services communication via REST API (host network)
+      API_GATEWAY_URL: http://host.docker.internal:3000
+      NOTIFICATION_SERVICE_URL: http://host.docker.internal:3006
+    ports:
+      - "3003:3003"
+    networks:
+      - task-network
+    depends_on:
+      postgres-task:
+        condition: service_healthy
+      redis-task:
+        condition: service_healthy
+    volumes:
+      - .:/app/server/apps/task-staff-service
+      - /app/server/apps/task-staff-service/node_modules
+    restart: unless-stopped
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3003/v1/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+

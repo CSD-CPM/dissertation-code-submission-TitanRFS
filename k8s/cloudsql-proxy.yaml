@@ -1,0 +1,77 @@
+# Cloud SQL Proxy Configuration
+# This file documents how to set up Cloud SQL instances for the platform
+# 
+# PREREQUISITES:
+# 1. Create 5 Cloud SQL PostgreSQL instances in GCP:
+#    - agri-auth-db (PostgreSQL 15)
+#    - agri-field-db (PostgreSQL 15 with PostGIS)
+#    - agri-task-db (PostgreSQL 15)
+#    - agri-equipment-db (PostgreSQL 15)
+#    - agri-financial-db (PostgreSQL 15)
+#
+# 2. Create a Memorystore Redis instance:
+#    - agri-redis-cache
+#
+# 3. Set up MongoDB (choose one):
+#    - MongoDB Atlas (recommended)
+#    - Self-hosted MongoDB in GKE
+#
+# CLOUD SQL PROXY SIDECAR PATTERN:
+# Each service that needs database access will have a Cloud SQL Proxy sidecar container
+# The proxy handles secure connections to Cloud SQL instances
+#
+# Example sidecar container (add to deployment.yaml):
+#
+# - name: cloudsql-proxy
+#   image: gcr.io/cloud-sql-connectors/cloud-sql-proxy:2.8.0
+#   args:
+#     - "--structured-logs"
+#     - "--port=5432"
+#     - "PROJECT_ID:REGION:INSTANCE_NAME"
+#   securityContext:
+#     runAsNonRoot: true
+#   resources:
+#     requests:
+#       memory: "128Mi"
+#       cpu: "100m"
+#     limits:
+#       memory: "256Mi"
+#       cpu: "200m"
+#
+# REQUIRED GCP IAM PERMISSIONS:
+# The GKE service account needs:
+# - roles/cloudsql.client
+#
+# WORKLOAD IDENTITY (Recommended):
+# Enable Workload Identity for secure access to Cloud SQL
+# 
+# gcloud iam service-accounts create agri-cloudsql-sa
+# gcloud projects add-iam-policy-binding PROJECT_ID \
+#   --member="serviceAccount:agri-cloudsql-sa@PROJECT_ID.iam.gserviceaccount.com" \
+#   --role="roles/cloudsql.client"
+# gcloud iam service-accounts add-iam-policy-binding agri-cloudsql-sa@PROJECT_ID.iam.gserviceaccount.com \
+#   --role roles/iam.workloadIdentityUser \
+#   --member "serviceAccount:PROJECT_ID.svc.id.goog[agri-manager/agri-cloudsql-sa]"
+
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: agri-cloudsql-sa
+  namespace: agri-manager
+  annotations:
+    iam.gke.io/gcp-service-account: agri-cloudsql-sa@global-sun-476314-u1.iam.gserviceaccount.com
+
+---
+# ALTERNATIVE: If not using Workload Identity, use a service account key
+# (Not recommended for production)
+# 
+# apiVersion: v1
+# kind: Secret
+# metadata:
+#   name: cloudsql-instance-credentials
+#   namespace: agri-manager
+# type: Opaque
+# data:
+#   credentials.json: BASE64_ENCODED_SERVICE_ACCOUNT_KEY
+

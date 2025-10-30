@@ -1,0 +1,13 @@
+{
+  "extends": "../tsconfig.base.json",
+  "references": [
+    { "path": "./apps/api-gateway" },
+    { "path": "./apps/auth-user-service" },
+    { "path": "./apps/field-crop-service" },
+    { "path": "./apps/task-staff-service" },
+    { "path": "./apps/equipment-inventory-service" },
+    { "path": "./apps/financial-service" },
+    { "path": "./apps/notification-service" },
+    { "path": "./apps/weather-service" }
+  ]
+}

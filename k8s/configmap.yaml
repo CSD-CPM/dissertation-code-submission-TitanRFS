@@ -1,0 +1,271 @@
+# Kubernetes ConfigMap for AgriManager Platform
+# Non-sensitive configuration values
+
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: agri-config
+  namespace: agri-manager
+data:
+  # General Configuration
+  NODE_ENV: "production"
+  
+  # Frontend URLs (comma-separated for CORS)
+  FRONTEND_URLS: "https://app.agrimanager.software,https://agrimanager.software,https://www.agrimanager.software,https://agrimanager-git-add-b5d217-gianniotisxristos-gmailcoms-projects.vercel.app,https://agriculture-resource-management-platform.vercel.app"
+  
+  # Database Configuration
+  # SSL is disabled when using Cloud SQL Proxy (proxy handles encryption)
+  DB_SSL: "false"
+  
+  # JWT Configuration
+  JWT_EXPIRES_IN: "1h"
+  JWT_REFRESH_EXPIRES_IN: "7d"
+  JWT_ALGORITHM: "RS256"
+  JWT_EXPIRATION: "3600"
+  JWT_ISSUER: "api-gateway"
+  
+  # Password Configuration
+  PASSWORD_SALT_ROUNDS: "12"
+  PASSWORD_MIN_LENGTH: "8"
+  
+  # Account Lockout
+  MAX_LOGIN_ATTEMPTS: "5"
+  LOCKOUT_DURATION: "900000"
+  
+  # Session Configuration
+  SESSION_TIMEOUT: "3600000"
+  
+  # Database Configuration
+  DB_SYNCHRONIZE: "true"
+  DB_LOGGING: "true"
+  
+  # Service Ports
+  API_GATEWAY_PORT: "3000"
+  AUTH_SERVICE_PORT: "3001"
+  FIELD_SERVICE_PORT: "3002"
+  TASK_SERVICE_PORT: "3003"
+  EQUIPMENT_SERVICE_PORT: "3004"
+  FINANCIAL_SERVICE_PORT: "3005"
+  NOTIFICATION_SERVICE_PORT: "3006"
+  WEATHER_SERVICE_PORT: "3007"
+  
+  # Internal Service URLs (Kubernetes DNS)
+  API_GATEWAY_URL: "http://api-gateway:3000"
+  AUTH_SERVICE_URL: "http://auth-user-service:3001"
+  FIELD_CROP_SERVICE_URL: "http://field-crop-service:3002"
+  TASK_STAFF_SERVICE_URL: "http://task-staff-service:3003"
+  EQUIPMENT_INVENTORY_SERVICE_URL: "http://equipment-inventory-service:3004"
+  FINANCIAL_SERVICE_URL: "http://financial-service:3005"
+  NOTIFICATION_SERVICE_URL: "http://notification-service:3006"
+  WEATHER_SERVICE_URL: "http://weather-service:3007"
+  
+  # Cloud SQL Configuration (using Cloud SQL Proxy)
+  # Update these with your actual Cloud SQL instance connection names
+  AUTH_DB_HOST: "127.0.0.1"
+  AUTH_DB_PORT: "5432"
+  AUTH_DB_USERNAME: "postgres"
+  AUTH_DB_NAME: "auth_service"
+  
+  FIELD_DB_HOST: "127.0.0.1"
+  FIELD_DB_PORT: "5433"
+  FIELD_DB_USERNAME: "postgres"
+  FIELD_DB_NAME: "field_crop_service"
+  
+  TASK_DB_HOST: "127.0.0.1"
+  TASK_DB_PORT: "5434"
+  TASK_DB_USERNAME: "postgres"
+  TASK_DB_NAME: "task_staff_service"
+  
+  EQUIPMENT_DB_HOST: "127.0.0.1"
+  EQUIPMENT_DB_PORT: "5435"
+  EQUIPMENT_DB_USERNAME: "postgres"
+  EQUIPMENT_DB_NAME: "equipment_inventory_service"
+  
+  FINANCIAL_DB_HOST: "127.0.0.1"
+  FINANCIAL_DB_PORT: "5436"
+  FINANCIAL_DB_USERNAME: "postgres"
+  FINANCIAL_DB_NAME: "financial_service"
+  
+  # Redis Configuration (using Memorystore)
+  # Update with your Memorystore instance IP
+  REDIS_HOST: "10.200.30.227"
+  REDIS_PORT: "6379"
+  
+  # MongoDB Configuration (using MongoDB Atlas or self-hosted)
+  # Update with your MongoDB connection string
+  MONGODB_URI: "mongodb://admin:MONGODB_PASSWORD@mongodb-service:27017"
+  MONGODB_OPTIONS: "retryWrites=true&w=majority"
+  NOTIFICATION_DB_NAME: "notification_service"
+  WEATHER_DB_NAME: "weather_db"
+  
+  # Weather API Configuration
+  WEATHER_API_URL: "https://api.openweathermap.org/data/2.5"
+  WEATHER_PROVIDER: "openweathermap"
+  WEATHER_API_TIMEOUT: "10000"
+  WEATHER_API_RETRY_ATTEMPTS: "3"
+  
+  # Email Configuration (SMTP)
+  SMTP_HOST: "smtp.forwardemail.net"
+  SMTP_PORT: "587"
+  SMTP_SECURE: "false"
+  SMTP_USER: "weather@agrimanager.software"
+  SMTP_FROM: "weather@agrimanager.software"
+  EMAIL_FROM_NAME: "AgriManager"
+  EMAIL_HOST: "smtp.forwardemail.net"
+  EMAIL_PORT: "587"
+  EMAIL_FROM: "weather@agrimanager.software"
+  EMAIL_USER: "weather@agrimanager.software"
+  
+  # CORS Configuration
+  CORS_ORIGIN: "*"
+  CORS_METHODS: "GET,POST,PUT,PATCH,DELETE"
+  CORS_ALLOWED_HEADERS: "Content-Type,Authorization,x-tenant-id,x-user-id"
+  
+  # Rate Limiting
+  RATE_LIMIT_TTL: "60"
+  RATE_LIMIT_LIMIT: "100"
+  RATE_LIMIT_WINDOW_MS: "900000"
+  RATE_LIMIT_MAX: "100"
+  
+  # Timeouts
+  REQUEST_TIMEOUT: "30000"
+  SERVICE_TIMEOUT: "10000"
+  AUTH_TIMEOUT: "5000"
+  
+  # Logging
+  LOG_LEVEL: "info"
+  
+  # Build Information
+  SERVICE_VERSION: "1.0.0"
+  BUILD_TIME: "2024-01-01T00:00:00Z"
+  GIT_SHA: "production"
+  
+  # Inventory Configuration
+  LOW_STOCK_THRESHOLD_PERCENTAGE: "20"
+  REORDER_BUFFER_DAYS: "7"
+  MAX_STOCK_MULTIPLIER: "3"
+  
+  # Equipment Configuration
+  MAINTENANCE_REMINDER_DAYS: "30"
+  EQUIPMENT_DEPRECIATION_YEARS: "5"
+  
+  # File Upload Configuration
+  MAX_FILE_SIZE: "10485760"
+  ALLOWED_FILE_TYPES: "image/jpeg,image/png,application/pdf,text/csv"
+  ALLOWED_FILE_TYPES_EXTENDED: "image/jpeg,image/png,image/gif,image/webp,application/pdf,text/plain,text/csv,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+  
+  # PostGIS Configuration
+  POSTGIS_VERSION: "3.3"
+  SRID: "4326"
+  DEFAULT_COORDINATE_SYSTEM: "WGS84"
+  
+  # Geospatial Configuration
+  MAX_FIELD_AREA_HECTARES: "10000"
+  MIN_FIELD_AREA_HECTARES: "0.01"
+  COORDINATE_PRECISION: "6"
+  GEOMETRY_SIMPLIFICATION_TOLERANCE: "0.001"
+  
+  # Crop Schedule Configuration
+  MAX_SCHEDULE_OVERLAP_DAYS: "0"
+  DEFAULT_CROP_STATUS: "PLANNED"
+  HARVEST_REMINDER_DAYS: "7"
+  
+  # Operation Configuration
+  MAX_OPERATIONS_PER_SCHEDULE: "100"
+  OPERATION_COST_PRECISION: "2"
+  OPERATION_DURATION_PRECISION: "2"
+  
+  # Validation Configuration
+  POLYGON_MIN_POINTS: "4"
+  POLYGON_MAX_POINTS: "1000"
+  MAX_POLYGON_RINGS: "10"
+  
+  # Cache Configuration
+  CACHE_TTL: "1800"
+  REPORT_CACHE_DURATION: "3600"
+  
+  # Financial Configuration
+  DEFAULT_CURRENCY: "USD"
+  DECIMAL_PLACES: "2"
+  TAX_RATE: "0.10"
+  FISCAL_YEAR_START_MONTH: "1"
+  
+  # Account Configuration
+  DEFAULT_CASH_ACCOUNT: "CASH_001"
+  DEFAULT_BANK_ACCOUNT: "BANK_001"
+  DEFAULT_EXPENSE_ACCOUNT: "EXP_001"
+  DEFAULT_REVENUE_ACCOUNT: "REV_001"
+  
+  # Transaction Configuration
+  MAX_TRANSACTION_AMOUNT: "1000000"
+  REQUIRE_APPROVAL_AMOUNT: "10000"
+  AUTO_CATEGORIZE_TRANSACTIONS: "true"
+  
+  # Reporting Configuration
+  MAX_REPORT_PERIOD_DAYS: "365"
+  
+  # Twilio Configuration
+  TWILIO_SMS_FROM: "+12294593282"
+  
+  # FCM Configuration
+  FCM_PROJECT_ID: "your-firebase-project-id"
+  
+  # Notification Template Configuration
+  TEMPLATE_CACHE_TTL: "3600"
+  MAX_TEMPLATE_SIZE: "65536"
+  
+  # Notification Delivery Configuration
+  MAX_RETRY_ATTEMPTS: "3"
+  RETRY_DELAY_MS: "5000"
+  BATCH_SIZE: "100"
+  DELIVERY_TIMEOUT_MS: "30000"
+  
+  # Notification Rate Limiting (per user per channel)
+  EMAIL_RATE_LIMIT_PER_HOUR: "50"
+  SMS_RATE_LIMIT_PER_HOUR: "20"
+  PUSH_RATE_LIMIT_PER_HOUR: "100"
+  RATE_LIMIT_MAX_REQUESTS: "100"
+  
+  # Task Configuration
+  DEFAULT_TASK_PRIORITY: "MEDIUM"
+  MAX_TASK_ASSIGNMENTS: "10"
+  TASK_REMINDER_HOURS: "24"
+  
+  # Timesheet Configuration
+  MAX_DAILY_HOURS: "12"
+  OVERTIME_THRESHOLD_HOURS: "8"
+  TIMESHEET_APPROVAL_REQUIRED: "true"
+  
+  # Shift Configuration
+  DEFAULT_SHIFT_DURATION: "8"
+  MAX_SHIFT_DURATION: "12"
+  BREAK_DURATION_MINUTES: "30"
+  
+  # Weather Data Configuration
+  DEFAULT_UNITS: "metric"
+  DEFAULT_LANGUAGE: "en"
+  MAX_FORECAST_DAYS: "7"
+  WEATHER_UPDATE_INTERVAL_MINUTES: "30"
+  WEATHER_CACHE_TTL: "1800"
+  FORECAST_CACHE_TTL: "3600"
+  
+  # Location Configuration
+  DEFAULT_COUNTRY: "US"
+  MAX_LOCATIONS_PER_TENANT: "1000"
+  
+  # Weather Alert Configuration
+  ENABLE_WEATHER_ALERTS: "true"
+  ALERT_CHECK_INTERVAL_MINUTES: "15"
+  SEVERE_WEATHER_THRESHOLD_WIND_SPEED: "50"
+  SEVERE_WEATHER_THRESHOLD_PRECIPITATION: "25"
+  
+  # Weather Data Retention
+  WEATHER_DATA_RETENTION_DAYS: "90"
+  FORECAST_DATA_RETENTION_DAYS: "30"
+  ALERT_DATA_RETENTION_DAYS: "365"
+  
+  # Weather Scheduler Configuration
+  ENABLE_BACKGROUND_UPDATES: "true"
+  BATCH_UPDATE_SIZE: "50"
+  UPDATE_RETRY_DELAY_MS: "60000"
+

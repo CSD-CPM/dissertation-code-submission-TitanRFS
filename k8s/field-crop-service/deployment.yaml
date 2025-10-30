@@ -1,0 +1,232 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: field-crop-service
+  namespace: agri-manager
+  labels:
+    app: field-crop-service
+    tier: backend
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: field-crop-service
+  template:
+    metadata:
+      labels:
+        app: field-crop-service
+        tier: backend
+    spec:
+      serviceAccountName: agri-cloudsql-sa
+      containers:
+      - name: field-crop-service
+        image: europe-west4-docker.pkg.dev/global-sun-476314-u1/agri-images/field-crop-service:latest
+        imagePullPolicy: Always
+        ports:
+        - containerPort: 3002
+          name: http
+        env:
+        - name: NODE_ENV
+          # Override to 'staging' to disable SSL (Cloud SQL Proxy handles encryption)
+          value: "staging"
+        - name: PORT
+          value: "3002"
+        - name: DB_HOST
+          valueFrom:
+            configMapKeyRef:
+              name: agri-config
+              key: FIELD_DB_HOST
+        - name: DB_PORT
+          valueFrom:
+            configMapKeyRef:
+              name: agri-config
+              key: FIELD_DB_PORT
+        - name: DB_USERNAME
+          valueFrom:
+            configMapKeyRef:
+              name: agri-config
+              key: FIELD_DB_USERNAME
+        - name: DB_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: agri-secrets
+              key: field-db-password
+        - name: DB_NAME
+          valueFrom:
+            configMapKeyRef:
+              name: agri-config
+              key: FIELD_DB_NAME
+        - name: DB_SYNCHRONIZE
+          valueFrom:
+            configMapKeyRef:
+              name: agri-config
+              key: DB_SYNCHRONIZE
+        - name: DB_LOGGING
+          valueFrom:
+            configMapKeyRef:
+              name: agri-config
+              key: DB_LOGGING
+        - name: POSTGIS_VERSION
+          valueFrom:
+            configMapKeyRef:
+              name: agri-config
+              key: POSTGIS_VERSION
+        - name: SRID
+          valueFrom:
+            configMapKeyRef:
+              name: agri-config
+              key: SRID
+        - name: DEFAULT_COORDINATE_SYSTEM
+          valueFrom:
+            configMapKeyRef:
+              name: agri-config
+              key: DEFAULT_COORDINATE_SYSTEM
+        - name: MAX_FIELD_AREA_HECTARES
+          valueFrom:
+            configMapKeyRef:
+              name: agri-config
+              key: MAX_FIELD_AREA_HECTARES
+        - name: MIN_FIELD_AREA_HECTARES
+          valueFrom:
+            configMapKeyRef:
+              name: agri-config
+              key: MIN_FIELD_AREA_HECTARES
+        - name: COORDINATE_PRECISION
+          valueFrom:
+            configMapKeyRef:
+              name: agri-config
+              key: COORDINATE_PRECISION
+        - name: GEOMETRY_SIMPLIFICATION_TOLERANCE
+          valueFrom:
+            configMapKeyRef:
+              name: agri-config
+              key: GEOMETRY_SIMPLIFICATION_TOLERANCE
+        - name: MAX_FILE_SIZE
+          valueFrom:
+            configMapKeyRef:
+              name: agri-config
+              key: MAX_FILE_SIZE
+        - name: ALLOWED_FILE_TYPES
+          valueFrom:
+            configMapKeyRef:
+              name: agri-config
+              key: ALLOWED_FILE_TYPES_EXTENDED
+        - name: MAX_SCHEDULE_OVERLAP_DAYS
+          valueFrom:
+            configMapKeyRef:
+              name: agri-config
+              key: MAX_SCHEDULE_OVERLAP_DAYS
+        - name: DEFAULT_CROP_STATUS
+          valueFrom:
+            configMapKeyRef:
+              name: agri-config
+              key: DEFAULT_CROP_STATUS
+        - name: HARVEST_REMINDER_DAYS
+          valueFrom:
+            configMapKeyRef:
+              name: agri-config
+              key: HARVEST_REMINDER_DAYS
+        - name: MAX_OPERATIONS_PER_SCHEDULE
+          valueFrom:
+            configMapKeyRef:
+              name: agri-config
+              key: MAX_OPERATIONS_PER_SCHEDULE
+        - name: OPERATION_COST_PRECISION
+          valueFrom:
+            configMapKeyRef:
+              name: agri-config
+              key: OPERATION_COST_PRECISION
+        - name: OPERATION_DURATION_PRECISION
+          valueFrom:
+            configMapKeyRef:
+              name: agri-config
+              key: OPERATION_DURATION_PRECISION
+        - name: POLYGON_MIN_POINTS
+          valueFrom:
+            configMapKeyRef:
+              name: agri-config
+              key: POLYGON_MIN_POINTS
+        - name: POLYGON_MAX_POINTS
+          valueFrom:
+            configMapKeyRef:
+              name: agri-config
+              key: POLYGON_MAX_POINTS
+        - name: MAX_POLYGON_RINGS
+          valueFrom:
+            configMapKeyRef:
+              name: agri-config
+              key: MAX_POLYGON_RINGS
+        - name: LOG_LEVEL
+          valueFrom:
+            configMapKeyRef:
+              name: agri-config
+              key: LOG_LEVEL
+        - name: SERVICE_VERSION
+          valueFrom:
+            configMapKeyRef:
+              name: agri-config
+              key: SERVICE_VERSION
+        - name: BUILD_TIME
+          valueFrom:
+            configMapKeyRef:
+              name: agri-config
+              key: BUILD_TIME
+        - name: GIT_SHA
+          valueFrom:
+            configMapKeyRef:
+              name: agri-config
+              key: GIT_SHA
+        - name: WEATHER_SERVICE_URL
+          valueFrom:
+            configMapKeyRef:
+              name: agri-config
+              key: WEATHER_SERVICE_URL
+        - name: CORS_ORIGIN
+          valueFrom:
+            configMapKeyRef:
+              name: agri-config
+              key: CORS_ORIGIN
+        resources:
+          requests:
+            memory: "256Mi"
+            cpu: "200m"
+          limits:
+            memory: "512Mi"
+            cpu: "500m"
+        livenessProbe:
+          httpGet:
+            path: /v1/health
+            port: 3002
+          initialDelaySeconds: 30
+          periodSeconds: 10
+          timeoutSeconds: 5
+          failureThreshold: 3
+        readinessProbe:
+          httpGet:
+            path: /v1/health
+            port: 3002
+          initialDelaySeconds: 10
+          periodSeconds: 5
+          timeoutSeconds: 3
+          failureThreshold: 2
+      
+      # Cloud SQL Proxy sidecar (PostGIS enabled)
+      - name: cloudsql-proxy
+        image: gcr.io/cloud-sql-connectors/cloud-sql-proxy:2.8.0
+        args:
+          - "--structured-logs"
+          - "--port=5433"
+          # Replace with your Cloud SQL instance connection name
+          - "global-sun-476314-u1:europe-west4:agri-field-db"
+        securityContext:
+          runAsNonRoot: true
+        resources:
+          requests:
+            memory: "128Mi"
+            cpu: "100m"
+          limits:
+            memory: "256Mi"
+            cpu: "200m"
+
+
+

@@ -1,0 +1,14 @@
+# Google-managed SSL Certificate for agrimanager.software
+# This will automatically provision and renew SSL certificates from Google
+
+apiVersion: networking.gke.io/v1
+kind: ManagedCertificate
+metadata:
+  name: agrimanager-ssl-cert
+  namespace: agri-manager
+spec:
+  domains:
+    - agrimanager.software
+    - www.agrimanager.software
+    - api.agrimanager.software
+

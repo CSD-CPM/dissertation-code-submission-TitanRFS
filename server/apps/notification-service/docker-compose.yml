@@ -1,0 +1,96 @@
+version: '3.8'
+
+networks:
+  notification-network:
+    driver: bridge
+
+volumes:
+  mongodb-notification-data:
+  redis-notification-data:
+
+services:
+  # MongoDB Database
+  mongodb-notification:
+    image: mongo:7-jammy
+    container_name: notification-mongodb
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: notification_admin
+      MONGO_INITDB_ROOT_PASSWORD: notification_password
+      MONGO_INITDB_DATABASE: notification_db
+    volumes:
+      - mongodb-notification-data:/data/db
+    ports:
+      - "27018:27017"
+    networks:
+      - notification-network
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Redis Cache
+  redis-notification:
+    image: redis:7-alpine
+    container_name: notification-redis
+    command: redis-server --requirepass notification_redis_password
+    volumes:
+      - redis-notification-data:/data
+    ports:
+      - "6381:6379"
+    networks:
+      - notification-network
+    healthcheck:
+      test: ["CMD", "redis-cli", "--raw", "incr", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Notification Service
+  notification-service:
+    build:
+      context: ../../..
+      dockerfile: ./server/apps/notification-service/Dockerfile
+      target: development
+    container_name: notification-service
+    environment:
+      NODE_ENV: development
+      PORT: 3006
+      MONGODB_URI: mongodb://notification_admin:notification_password@mongodb-notification:27017/notification_db?authSource=admin
+      REDIS_HOST: redis-notification
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: notification_redis_password
+      REDIS_DB: 0
+      CORS_ORIGIN: http://localhost:3000,http://localhost:3008
+      # Email configuration (optional - add your own)
+      # SMTP_HOST: smtp.gmail.com
+      # SMTP_PORT: 587
+      # SMTP_USER: your-email@gmail.com
+      # SMTP_PASS: your-app-password
+      # Twilio configuration (optional - add your own)
+      # TWILIO_ACCOUNT_SID: your-account-sid
+      # TWILIO_AUTH_TOKEN: your-auth-token
+      # TWILIO_PHONE_NUMBER: your-phone-number
+    ports:
+      - "3006:3006"
+    networks:
+      - notification-network
+    depends_on:
+      mongodb-notification:
+        condition: service_healthy
+      redis-notification:
+        condition: service_healthy
+    volumes:
+      - .:/app/server/apps/notification-service
+      - /app/server/apps/notification-service/node_modules
+    restart: unless-stopped
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3006/v1/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+

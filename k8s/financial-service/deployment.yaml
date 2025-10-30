@@ -1,0 +1,216 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: financial-service
+  namespace: agri-manager
+  labels:
+    app: financial-service
+    tier: backend
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: financial-service
+  template:
+    metadata:
+      labels:
+        app: financial-service
+        tier: backend
+    spec:
+      serviceAccountName: agri-cloudsql-sa
+      containers:
+      - name: financial-service
+        image: europe-west4-docker.pkg.dev/global-sun-476314-u1/agri-images/financial-service:latest
+        imagePullPolicy: Always
+        ports:
+        - containerPort: 3005
+          name: http
+        env:
+        - name: NODE_ENV
+          valueFrom:
+            configMapKeyRef:
+              name: agri-config
+              key: NODE_ENV
+        - name: PORT
+          value: "3005"
+        - name: DB_HOST
+          valueFrom:
+            configMapKeyRef:
+              name: agri-config
+              key: FINANCIAL_DB_HOST
+        - name: DB_PORT
+          valueFrom:
+            configMapKeyRef:
+              name: agri-config
+              key: FINANCIAL_DB_PORT
+        - name: DB_USERNAME
+          valueFrom:
+            configMapKeyRef:
+              name: agri-config
+              key: FINANCIAL_DB_USERNAME
+        - name: DB_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: agri-secrets
+              key: financial-db-password
+        - name: DB_NAME
+          valueFrom:
+            configMapKeyRef:
+              name: agri-config
+              key: FINANCIAL_DB_NAME
+        - name: DB_SYNCHRONIZE
+          valueFrom:
+            configMapKeyRef:
+              name: agri-config
+              key: DB_SYNCHRONIZE
+        - name: DB_LOGGING
+          valueFrom:
+            configMapKeyRef:
+              name: agri-config
+              key: DB_LOGGING
+        - name: REDIS_URL
+          value: "redis://$(REDIS_HOST):$(REDIS_PORT)"
+        - name: CACHE_TTL
+          valueFrom:
+            configMapKeyRef:
+              name: agri-config
+              key: CACHE_TTL
+        - name: DEFAULT_CURRENCY
+          valueFrom:
+            configMapKeyRef:
+              name: agri-config
+              key: DEFAULT_CURRENCY
+        - name: DECIMAL_PLACES
+          valueFrom:
+            configMapKeyRef:
+              name: agri-config
+              key: DECIMAL_PLACES
+        - name: TAX_RATE
+          valueFrom:
+            configMapKeyRef:
+              name: agri-config
+              key: TAX_RATE
+        - name: FISCAL_YEAR_START_MONTH
+          valueFrom:
+            configMapKeyRef:
+              name: agri-config
+              key: FISCAL_YEAR_START_MONTH
+        - name: DEFAULT_CASH_ACCOUNT
+          valueFrom:
+            configMapKeyRef:
+              name: agri-config
+              key: DEFAULT_CASH_ACCOUNT
+        - name: DEFAULT_BANK_ACCOUNT
+          valueFrom:
+            configMapKeyRef:
+              name: agri-config
+              key: DEFAULT_BANK_ACCOUNT
+        - name: DEFAULT_EXPENSE_ACCOUNT
+          valueFrom:
+            configMapKeyRef:
+              name: agri-config
+              key: DEFAULT_EXPENSE_ACCOUNT
+        - name: DEFAULT_REVENUE_ACCOUNT
+          valueFrom:
+            configMapKeyRef:
+              name: agri-config
+              key: DEFAULT_REVENUE_ACCOUNT
+        - name: MAX_TRANSACTION_AMOUNT
+          valueFrom:
+            configMapKeyRef:
+              name: agri-config
+              key: MAX_TRANSACTION_AMOUNT
+        - name: REQUIRE_APPROVAL_AMOUNT
+          valueFrom:
+            configMapKeyRef:
+              name: agri-config
+              key: REQUIRE_APPROVAL_AMOUNT
+        - name: AUTO_CATEGORIZE_TRANSACTIONS
+          valueFrom:
+            configMapKeyRef:
+              name: agri-config
+              key: AUTO_CATEGORIZE_TRANSACTIONS
+        - name: REPORT_CACHE_DURATION
+          valueFrom:
+            configMapKeyRef:
+              name: agri-config
+              key: REPORT_CACHE_DURATION
+        - name: MAX_REPORT_PERIOD_DAYS
+          valueFrom:
+            configMapKeyRef:
+              name: agri-config
+              key: MAX_REPORT_PERIOD_DAYS
+        - name: LOG_LEVEL
+          valueFrom:
+            configMapKeyRef:
+              name: agri-config
+              key: LOG_LEVEL
+        - name: SERVICE_VERSION
+          valueFrom:
+            configMapKeyRef:
+              name: agri-config
+              key: SERVICE_VERSION
+        - name: BUILD_TIME
+          valueFrom:
+            configMapKeyRef:
+              name: agri-config
+              key: BUILD_TIME
+        - name: GIT_SHA
+          valueFrom:
+            configMapKeyRef:
+              name: agri-config
+              key: GIT_SHA
+        - name: CORS_ORIGIN
+          valueFrom:
+            configMapKeyRef:
+              name: agri-config
+              key: CORS_ORIGIN
+        - name: API_GATEWAY_URL
+          valueFrom:
+            configMapKeyRef:
+              name: agri-config
+              key: API_GATEWAY_URL
+        resources:
+          requests:
+            memory: "256Mi"
+            cpu: "200m"
+          limits:
+            memory: "512Mi"
+            cpu: "500m"
+        livenessProbe:
+          httpGet:
+            path: /v1/health/ready 
+            port: 3005
+          initialDelaySeconds: 30
+          periodSeconds: 10
+          timeoutSeconds: 5
+          failureThreshold: 3
+        readinessProbe:
+          httpGet:
+            path: /v1/health/ready 
+            port: 3005
+          initialDelaySeconds: 10
+          periodSeconds: 5
+          timeoutSeconds: 3
+          failureThreshold: 2
+      
+      # Cloud SQL Proxy sidecar
+      - name: cloudsql-proxy
+        image: gcr.io/cloud-sql-connectors/cloud-sql-proxy:2.8.0
+        args:
+          - "--structured-logs"
+          - "--port=5436"
+          # Replace with your Cloud SQL instance connection name
+          - "global-sun-476314-u1:europe-west4:agri-financial-db"
+        securityContext:
+          runAsNonRoot: true
+        resources:
+          requests:
+            memory: "128Mi"
+            cpu: "100m"
+          limits:
+            memory: "256Mi"
+            cpu: "200m"
+
+
+

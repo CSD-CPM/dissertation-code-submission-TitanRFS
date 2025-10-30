@@ -1,0 +1,17 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: financial-service
+  namespace: agri-manager
+  labels:
+    app: financial-service
+spec:
+  type: ClusterIP
+  selector:
+    app: financial-service
+  ports:
+  - port: 3005
+    targetPort: 3005
+    protocol: TCP
+    name: http
+

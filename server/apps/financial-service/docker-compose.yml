@@ -1,0 +1,69 @@
+version: '3.8'
+
+networks:
+  financial-network:
+    driver: bridge
+
+volumes:
+  postgres-financial-data:
+
+services:
+  # PostgreSQL Database
+  postgres-financial:
+    image: postgres:15-alpine
+    container_name: financial-postgres
+    environment:
+      POSTGRES_DB: financial_service
+      POSTGRES_USER: financial_user
+      POSTGRES_PASSWORD: financial_password
+    volumes:
+      - postgres-financial-data:/var/lib/postgresql/data
+    ports:
+      - "5436:5432"
+    networks:
+      - financial-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U financial_user -d financial_service"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Financial Service
+  financial-service:
+    build:
+      context: ../../..
+      dockerfile: ./server/apps/financial-service/Dockerfile
+      target: development
+    container_name: financial-service
+    environment:
+      NODE_ENV: development
+      PORT: 3005
+      DB_HOST: postgres-financial
+      DB_PORT: 5432
+      DB_USERNAME: financial_user
+      DB_PASSWORD: financial_password
+      DB_NAME: financial_service
+      CORS_ORIGIN: http://localhost:3000,http://localhost:3008
+      # External services via host network
+      API_GATEWAY_URL: http://host.docker.internal:3000
+    ports:
+      - "3005:3005"
+    networks:
+      - financial-network
+    depends_on:
+      postgres-financial:
+        condition: service_healthy
+    volumes:
+      - .:/app/server/apps/financial-service
+      - /app/server/apps/financial-service/node_modules
+    restart: unless-stopped
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3005/v1/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+

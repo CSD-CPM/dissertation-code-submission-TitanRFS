@@ -1,0 +1,190 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api-gateway
+  namespace: agri-manager
+  labels:
+    app: api-gateway
+    tier: frontend
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: api-gateway
+  template:
+    metadata:
+      labels:
+        app: api-gateway
+        tier: frontend
+    spec:
+      containers:
+      - name: api-gateway
+        image: europe-west4-docker.pkg.dev/global-sun-476314-u1/agri-images/api-gateway:latest
+        imagePullPolicy: Always
+        ports:
+        - containerPort: 3000
+          name: http
+        env:
+        - name: NODE_ENV
+          valueFrom:
+            configMapKeyRef:
+              name: agri-config
+              key: NODE_ENV
+        - name: PORT
+          value: "3000"
+        - name: REDIS_HOST
+          valueFrom:
+            configMapKeyRef:
+              name: agri-config
+              key: REDIS_HOST
+        - name: REDIS_PORT
+          valueFrom:
+            configMapKeyRef:
+              name: agri-config
+              key: REDIS_PORT
+        - name: REDIS_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: agri-secrets
+              key: redis-password
+        - name: AUTH_SERVICE_URL
+          valueFrom:
+            configMapKeyRef:
+              name: agri-config
+              key: AUTH_SERVICE_URL
+        - name: FIELD_CROP_SERVICE_URL
+          valueFrom:
+            configMapKeyRef:
+              name: agri-config
+              key: FIELD_CROP_SERVICE_URL
+        - name: TASK_STAFF_SERVICE_URL
+          valueFrom:
+            configMapKeyRef:
+              name: agri-config
+              key: TASK_STAFF_SERVICE_URL
+        - name: EQUIPMENT_INVENTORY_SERVICE_URL
+          valueFrom:
+            configMapKeyRef:
+              name: agri-config
+              key: EQUIPMENT_INVENTORY_SERVICE_URL
+        - name: FINANCIAL_SERVICE_URL
+          valueFrom:
+            configMapKeyRef:
+              name: agri-config
+              key: FINANCIAL_SERVICE_URL
+        - name: NOTIFICATION_SERVICE_URL
+          valueFrom:
+            configMapKeyRef:
+              name: agri-config
+              key: NOTIFICATION_SERVICE_URL
+        - name: WEATHER_SERVICE_URL
+          valueFrom:
+            configMapKeyRef:
+              name: agri-config
+              key: WEATHER_SERVICE_URL
+        - name: JWT_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: agri-secrets
+              key: jwt-secret
+        - name: JWT_ISSUER
+          valueFrom:
+            configMapKeyRef:
+              name: agri-config
+              key: JWT_ISSUER
+        - name: CORS_ORIGIN
+          valueFrom:
+            configMapKeyRef:
+              name: agri-config
+              key: CORS_ORIGIN
+        - name: CORS_METHODS
+          valueFrom:
+            configMapKeyRef:
+              name: agri-config
+              key: CORS_METHODS
+        - name: CORS_ALLOWED_HEADERS
+          valueFrom:
+            configMapKeyRef:
+              name: agri-config
+              key: CORS_ALLOWED_HEADERS
+        - name: RATE_LIMIT_TTL
+          valueFrom:
+            configMapKeyRef:
+              name: agri-config
+              key: RATE_LIMIT_TTL
+        - name: RATE_LIMIT_LIMIT
+          valueFrom:
+            configMapKeyRef:
+              name: agri-config
+              key: RATE_LIMIT_LIMIT
+        - name: RATE_LIMIT_WINDOW_MS
+          valueFrom:
+            configMapKeyRef:
+              name: agri-config
+              key: RATE_LIMIT_WINDOW_MS
+        - name: RATE_LIMIT_MAX
+          valueFrom:
+            configMapKeyRef:
+              name: agri-config
+              key: RATE_LIMIT_MAX
+        - name: REQUEST_TIMEOUT
+          valueFrom:
+            configMapKeyRef:
+              name: agri-config
+              key: REQUEST_TIMEOUT
+        - name: SERVICE_TIMEOUT
+          valueFrom:
+            configMapKeyRef:
+              name: agri-config
+              key: SERVICE_TIMEOUT
+        - name: AUTH_TIMEOUT
+          valueFrom:
+            configMapKeyRef:
+              name: agri-config
+              key: AUTH_TIMEOUT
+        - name: LOG_LEVEL
+          valueFrom:
+            configMapKeyRef:
+              name: agri-config
+              key: LOG_LEVEL
+        - name: SERVICE_VERSION
+          valueFrom:
+            configMapKeyRef:
+              name: agri-config
+              key: SERVICE_VERSION
+        - name: BUILD_TIME
+          valueFrom:
+            configMapKeyRef:
+              name: agri-config
+              key: BUILD_TIME
+        - name: GIT_SHA
+          valueFrom:
+            configMapKeyRef:
+              name: agri-config
+              key: GIT_SHA
+        - name: REDIS_URL
+          value: "redis://$(REDIS_HOST):$(REDIS_PORT)"
+        resources:
+          requests:
+            memory: "512Mi"
+            cpu: "300m"
+          limits:
+            memory: "1Gi"
+            cpu: "1000m"
+        livenessProbe:
+          httpGet:
+            path: /health/live
+            port: 3000
+          initialDelaySeconds: 30
+          periodSeconds: 10
+          timeoutSeconds: 5
+          failureThreshold: 3
+        readinessProbe:
+          httpGet:
+            path: /health/ready
+            port: 3000
+          initialDelaySeconds: 10
+          periodSeconds: 5
+          timeoutSeconds: 3
+          failureThreshold: 2
+

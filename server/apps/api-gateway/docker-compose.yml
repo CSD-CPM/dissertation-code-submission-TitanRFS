@@ -1,0 +1,80 @@
+version: '3.8'
+
+networks:
+  gateway-network:
+    driver: bridge
+
+volumes:
+  redis-gateway-data:
+
+services:
+  # Redis for rate limiting and caching
+  redis-gateway:
+    image: redis:7-alpine
+    container_name: gateway-redis
+    command: redis-server --requirepass gateway_redis_password
+    volumes:
+      - redis-gateway-data:/data
+    ports:
+      - "6379:6379"
+    networks:
+      - gateway-network
+    healthcheck:
+      test: ["CMD", "redis-cli", "--raw", "incr", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # API Gateway
+  api-gateway:
+    build:
+      context: ../../..
+      dockerfile: ./server/apps/api-gateway/Dockerfile
+      target: development
+    container_name: api-gateway
+    environment:
+      NODE_ENV: development
+      PORT: 3000
+      REDIS_URL: redis://:gateway_redis_password@redis-gateway:6379
+      REDIS_HOST: redis-gateway
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: gateway_redis_password
+      CORS_ORIGIN: http://localhost:3008,http://localhost:3009
+      # Microservices URLs - communicate via host network (external to Docker)
+      AUTH_SERVICE_URL: http://host.docker.internal:3001
+      FIELD_CROP_SERVICE_URL: http://host.docker.internal:3002
+      TASK_STAFF_SERVICE_URL: http://host.docker.internal:3003
+      EQUIPMENT_INVENTORY_SERVICE_URL: http://host.docker.internal:3004
+      FINANCIAL_SERVICE_URL: http://host.docker.internal:3005
+      NOTIFICATION_SERVICE_URL: http://host.docker.internal:3006
+      WEATHER_SERVICE_URL: http://host.docker.internal:3007
+      # JWT Configuration
+      JWT_SECRET: your-jwt-secret-key
+      JWT_ISSUER: api-gateway
+      # Rate Limiting
+      RATE_LIMIT_WINDOW_MS: 900000
+      RATE_LIMIT_MAX: 100
+      # Timeouts
+      SERVICE_TIMEOUT: 10000
+      AUTH_TIMEOUT: 5000
+    ports:
+      - "3000:3000"
+    networks:
+      - gateway-network
+    depends_on:
+      redis-gateway:
+        condition: service_healthy
+    volumes:
+      - .:/app/server/apps/api-gateway
+      - /app/server/apps/api-gateway/node_modules
+    restart: unless-stopped
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3000/health/live"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+

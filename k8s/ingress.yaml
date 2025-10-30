@@ -1,0 +1,134 @@
+# Ingress Configuration for AgriManager Platform
+# This exposes the API Gateway to the internet via GCP Load Balancer
+#
+# PREREQUISITES:
+# 1. Install NGINX Ingress Controller (or use GKE Ingress)
+# 2. Configure SSL/TLS certificates (use cert-manager for Let's Encrypt)
+# 3. Configure DNS to point to the Load Balancer IP
+#
+# For GKE, this will automatically create a Google Cloud Load Balancer
+
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: agri-ingress
+  namespace: agri-manager
+  annotations:
+    # Use GKE Ingress (Google Cloud Load Balancer)
+    kubernetes.io/ingress.class: "gce"
+    
+    # Enable HTTPS redirect
+    kubernetes.io/ingress.allow-http: "true"
+    
+    # Use Google-managed SSL certificate
+    networking.gke.io/managed-certificates: "agrimanager-ssl-cert"
+    
+    # Redirect HTTP to HTTPS
+    kubernetes.io/ingress.global-static-ip-name: "agri-static-ip"
+    
+    # Backend configuration for health checks and timeouts
+    cloud.google.com/backend-config: '{"ports": {"3000":"agri-backend-config"}}'
+spec:
+  rules:
+  - host: agrimanager.software
+    http:
+      paths:
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: api-gateway
+            port:
+              number: 3000
+  - host: www.agrimanager.software
+    http:
+      paths:
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: api-gateway
+            port:
+              number: 3000
+  - host: api.agrimanager.software
+    http:
+      paths:
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: api-gateway
+            port:
+              number: 3000
+
+---
+# Backend Configuration for GKE Ingress
+# Configures health checks, timeouts, and other backend settings
+apiVersion: cloud.google.com/v1
+kind: BackendConfig
+metadata:
+  name: agri-backend-config
+  namespace: agri-manager
+spec:
+  healthCheck:
+    checkIntervalSec: 10
+    timeoutSec: 5
+    healthyThreshold: 2
+    unhealthyThreshold: 3
+    type: HTTP
+    requestPath: /health/live
+    port: 3000
+  
+  timeoutSec: 30
+  
+  connectionDraining:
+    drainingTimeoutSec: 60
+  
+  # Enable Cloud CDN for static content (optional)
+  # cdn:
+  #   enabled: true
+  #   cachePolicy:
+  #     includeHost: true
+  #     includeProtocol: true
+  #     includeQueryString: false
+  
+  # Session affinity (optional)
+  sessionAffinity:
+    affinityType: "CLIENT_IP"
+    affinityCookieTtlSec: 3600
+
+---
+# Alternative: NGINX Ingress Controller Configuration
+# Uncomment if using NGINX instead of GKE Ingress
+#
+# apiVersion: networking.k8s.io/v1
+# kind: Ingress
+# metadata:
+#   name: agri-nginx-ingress
+#   namespace: agri-manager
+#   annotations:
+#     kubernetes.io/ingress.class: "nginx"
+#     cert-manager.io/cluster-issuer: "letsencrypt-prod"
+#     nginx.ingress.kubernetes.io/ssl-redirect: "true"
+#     nginx.ingress.kubernetes.io/proxy-body-size: "10m"
+#     nginx.ingress.kubernetes.io/proxy-connect-timeout: "30"
+#     nginx.ingress.kubernetes.io/proxy-send-timeout: "30"
+#     nginx.ingress.kubernetes.io/proxy-read-timeout: "30"
+#     nginx.ingress.kubernetes.io/rate-limit: "100"
+# spec:
+#   tls:
+#   - hosts:
+#     - api.yourdomain.com
+#     secretName: agri-tls-secret
+#   rules:
+#   - host: api.yourdomain.com
+#     http:
+#       paths:
+#       - path: /
+#         pathType: Prefix
+#         backend:
+#           service:
+#             name: api-gateway
+#             port:
+#               number: 3000
+

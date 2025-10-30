@@ -1,0 +1,69 @@
+version: '3.8'
+
+networks:
+  field-network:
+    driver: bridge
+
+volumes:
+  postgres-field-data:
+
+services:
+  # PostgreSQL with PostGIS
+  postgres-field:
+    image: postgis/postgis:15-3.3-alpine
+    container_name: field-postgres
+    environment:
+      POSTGRES_DB: field_crop_service
+      POSTGRES_USER: field_user
+      POSTGRES_PASSWORD: field_password
+    volumes:
+      - postgres-field-data:/var/lib/postgresql/data
+    ports:
+      - "5433:5432"
+    networks:
+      - field-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U field_user -d field_crop_service"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Field & Crop Service
+  field-crop-service:
+    build:
+      context: ../../..
+      dockerfile: ./server/apps/field-crop-service/Dockerfile
+      target: development
+    container_name: field-crop-service
+    environment:
+      NODE_ENV: development
+      PORT: 3002
+      DB_HOST: postgres-field
+      DB_PORT: 5432
+      DB_USERNAME: field_user
+      DB_PASSWORD: field_password
+      DB_NAME: field_crop_service
+      CORS_ORIGIN: http://localhost:3000,http://localhost:3008
+      # External services via host network
+      WEATHER_SERVICE_URL: http://host.docker.internal:3007
+    ports:
+      - "3002:3002"
+    networks:
+      - field-network
+    depends_on:
+      postgres-field:
+        condition: service_healthy
+    volumes:
+      - .:/app/server/apps/field-crop-service
+      - /app/server/apps/field-crop-service/node_modules
+    restart: unless-stopped
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3002/v1/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+

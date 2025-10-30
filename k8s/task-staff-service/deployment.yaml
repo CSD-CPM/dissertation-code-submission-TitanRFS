@@ -1,0 +1,217 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: task-staff-service
+  namespace: agri-manager
+  labels:
+    app: task-staff-service
+    tier: backend
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: task-staff-service
+  template:
+    metadata:
+      labels:
+        app: task-staff-service
+        tier: backend
+    spec:
+      serviceAccountName: agri-cloudsql-sa
+      containers:
+      - name: task-staff-service
+        image: europe-west4-docker.pkg.dev/global-sun-476314-u1/agri-images/task-staff-service:latest
+        imagePullPolicy: Always
+        ports:
+        - containerPort: 3003
+          name: http
+        env:
+        - name: NODE_ENV
+          valueFrom:
+            configMapKeyRef:
+              name: agri-config
+              key: NODE_ENV
+        - name: PORT
+          value: "3003"
+        - name: DB_HOST
+          valueFrom:
+            configMapKeyRef:
+              name: agri-config
+              key: TASK_DB_HOST
+        - name: DB_PORT
+          valueFrom:
+            configMapKeyRef:
+              name: agri-config
+              key: TASK_DB_PORT
+        - name: DB_USERNAME
+          valueFrom:
+            configMapKeyRef:
+              name: agri-config
+              key: TASK_DB_USERNAME
+        - name: DB_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: agri-secrets
+              key: task-db-password
+        - name: DB_NAME
+          valueFrom:
+            configMapKeyRef:
+              name: agri-config
+              key: TASK_DB_NAME
+        - name: REDIS_HOST
+          valueFrom:
+            configMapKeyRef:
+              name: agri-config
+              key: REDIS_HOST
+        - name: REDIS_PORT
+          valueFrom:
+            configMapKeyRef:
+              name: agri-config
+              key: REDIS_PORT
+        # REDIS_PASSWORD removed - Memorystore Redis doesn't have auth enabled
+        # - name: REDIS_PASSWORD
+        #   valueFrom:
+        #     secretKeyRef:
+        #       name: agri-secrets
+        #       key: redis-password
+        - name: NOTIFICATION_SERVICE_URL
+          valueFrom:
+            configMapKeyRef:
+              name: agri-config
+              key: NOTIFICATION_SERVICE_URL
+        - name: DB_SYNCHRONIZE
+          valueFrom:
+            configMapKeyRef:
+              name: agri-config
+              key: DB_SYNCHRONIZE
+        - name: DB_LOGGING
+          valueFrom:
+            configMapKeyRef:
+              name: agri-config
+              key: DB_LOGGING
+        - name: REDIS_URL
+          value: "redis://$(REDIS_HOST):$(REDIS_PORT)"
+        - name: CACHE_TTL
+          valueFrom:
+            configMapKeyRef:
+              name: agri-config
+              key: CACHE_TTL
+        - name: DEFAULT_TASK_PRIORITY
+          valueFrom:
+            configMapKeyRef:
+              name: agri-config
+              key: DEFAULT_TASK_PRIORITY
+        - name: MAX_TASK_ASSIGNMENTS
+          valueFrom:
+            configMapKeyRef:
+              name: agri-config
+              key: MAX_TASK_ASSIGNMENTS
+        - name: TASK_REMINDER_HOURS
+          valueFrom:
+            configMapKeyRef:
+              name: agri-config
+              key: TASK_REMINDER_HOURS
+        - name: MAX_DAILY_HOURS
+          valueFrom:
+            configMapKeyRef:
+              name: agri-config
+              key: MAX_DAILY_HOURS
+        - name: OVERTIME_THRESHOLD_HOURS
+          valueFrom:
+            configMapKeyRef:
+              name: agri-config
+              key: OVERTIME_THRESHOLD_HOURS
+        - name: TIMESHEET_APPROVAL_REQUIRED
+          valueFrom:
+            configMapKeyRef:
+              name: agri-config
+              key: TIMESHEET_APPROVAL_REQUIRED
+        - name: DEFAULT_SHIFT_DURATION
+          valueFrom:
+            configMapKeyRef:
+              name: agri-config
+              key: DEFAULT_SHIFT_DURATION
+        - name: MAX_SHIFT_DURATION
+          valueFrom:
+            configMapKeyRef:
+              name: agri-config
+              key: MAX_SHIFT_DURATION
+        - name: BREAK_DURATION_MINUTES
+          valueFrom:
+            configMapKeyRef:
+              name: agri-config
+              key: BREAK_DURATION_MINUTES
+        - name: LOG_LEVEL
+          valueFrom:
+            configMapKeyRef:
+              name: agri-config
+              key: LOG_LEVEL
+        - name: SERVICE_VERSION
+          valueFrom:
+            configMapKeyRef:
+              name: agri-config
+              key: SERVICE_VERSION
+        - name: BUILD_TIME
+          valueFrom:
+            configMapKeyRef:
+              name: agri-config
+              key: BUILD_TIME
+        - name: GIT_SHA
+          valueFrom:
+            configMapKeyRef:
+              name: agri-config
+              key: GIT_SHA
+        - name: CORS_ORIGIN
+          valueFrom:
+            configMapKeyRef:
+              name: agri-config
+              key: CORS_ORIGIN
+        - name: API_GATEWAY_URL
+          valueFrom:
+            configMapKeyRef:
+              name: agri-config
+              key: API_GATEWAY_URL
+        resources:
+          requests:
+            memory: "256Mi"
+            cpu: "200m"
+          limits:
+            memory: "512Mi"
+            cpu: "500m"
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 3003
+          initialDelaySeconds: 30
+          periodSeconds: 10
+          timeoutSeconds: 5
+          failureThreshold: 3
+        readinessProbe:
+          httpGet:
+            path: /health
+            port: 3003
+          initialDelaySeconds: 10
+          periodSeconds: 5
+          timeoutSeconds: 3
+          failureThreshold: 2
+      
+      # Cloud SQL Proxy sidecar
+      - name: cloudsql-proxy
+        image: gcr.io/cloud-sql-connectors/cloud-sql-proxy:2.8.0
+        args:
+          - "--structured-logs"
+          - "--port=5434"
+          # Replace with your Cloud SQL instance connection name
+          - "global-sun-476314-u1:europe-west4:agri-task-db"
+        securityContext:
+          runAsNonRoot: true
+        resources:
+          requests:
+            memory: "128Mi"
+            cpu: "100m"
+          limits:
+            memory: "256Mi"
+            cpu: "200m"
+
+
+

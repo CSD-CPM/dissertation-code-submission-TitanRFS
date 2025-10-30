@@ -1,0 +1,69 @@
+version: '3.8'
+
+networks:
+  equipment-network:
+    driver: bridge
+
+volumes:
+  postgres-equipment-data:
+
+services:
+  # PostgreSQL Database
+  postgres-equipment:
+    image: postgres:15-alpine
+    container_name: equipment-postgres
+    environment:
+      POSTGRES_DB: equipment_inventory_service
+      POSTGRES_USER: equipment_user
+      POSTGRES_PASSWORD: equipment_password
+    volumes:
+      - postgres-equipment-data:/var/lib/postgresql/data
+    ports:
+      - "5435:5432"
+    networks:
+      - equipment-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U equipment_user -d equipment_inventory_service"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Equipment & Inventory Service
+  equipment-inventory-service:
+    build:
+      context: ../../..
+      dockerfile: ./server/apps/equipment-inventory-service/Dockerfile
+      target: development
+    container_name: equipment-inventory-service
+    environment:
+      NODE_ENV: development
+      PORT: 3004
+      DB_HOST: postgres-equipment
+      DB_PORT: 5432
+      DB_USERNAME: equipment_user
+      DB_PASSWORD: equipment_password
+      DB_NAME: equipment_inventory_service
+      CORS_ORIGIN: http://localhost:3000,http://localhost:3008
+      # External services via host network
+      API_GATEWAY_URL: http://host.docker.internal:3000
+    ports:
+      - "3004:3004"
+    networks:
+      - equipment-network
+    depends_on:
+      postgres-equipment:
+        condition: service_healthy
+    volumes:
+      - .:/app/server/apps/equipment-inventory-service
+      - /app/server/apps/equipment-inventory-service/node_modules
+    restart: unless-stopped
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3004/v1/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+

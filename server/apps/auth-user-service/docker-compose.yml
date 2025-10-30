@@ -1,0 +1,67 @@
+version: '3.8'
+
+networks:
+  auth-network:
+    driver: bridge
+
+volumes:
+  postgres-auth-data:
+
+services:
+  # PostgreSQL Database
+  postgres-auth:
+    image: postgres:15-alpine
+    container_name: auth-postgres
+    environment:
+      POSTGRES_DB: auth_service
+      POSTGRES_USER: auth_user
+      POSTGRES_PASSWORD: auth_password
+    volumes:
+      - postgres-auth-data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    networks:
+      - auth-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U auth_user -d auth_service"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Auth & User Service
+  auth-user-service:
+    build:
+      context: ../../..
+      dockerfile: ./server/apps/auth-user-service/Dockerfile
+      target: development
+    container_name: auth-user-service
+    environment:
+      NODE_ENV: development
+      PORT: 3001
+      DB_HOST: postgres-auth
+      DB_PORT: 5432
+      DB_USERNAME: auth_user
+      DB_PASSWORD: auth_password
+      DB_NAME: auth_service
+      JWT_SECRET: your-jwt-secret-key
+      JWT_EXPIRATION: 3600
+      CORS_ORIGIN: http://localhost:3000,http://localhost:3008
+    ports:
+      - "3001:3001"
+    networks:
+      - auth-network
+    depends_on:
+      postgres-auth:
+        condition: service_healthy
+    volumes:
+      - .:/app/server/apps/auth-user-service
+      - /app/server/apps/auth-user-service/node_modules
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3001/v1/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+
